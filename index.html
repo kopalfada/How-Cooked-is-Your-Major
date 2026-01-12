@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Am I Cooked? | AI Major Analyzer</title>
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --bg-color: #0a0a0f;
+            --card-bg: #16161e;
+            --accent-green: #00ff9d;
+            --accent-red: #ff4757;
+            --accent-yellow: #ffa502;
+            --text-main: #f1f2f6;
+            --text-muted: #a4b0be;
+            --neon-glow: 0 0 10px rgba(0, 255, 157, 0.5);
+            --font-main: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 50% 10%, #1f2235 0%, #0a0a0f 60%);
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1, h2, h3 {
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .highlight {
+            background: linear-gradient(90deg, var(--accent-green), #00c3ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- CONTAINER --- */
+        .container {
+            width: 90%;
+            max-width: 600px;
+            margin: 40px auto;
+            text-align: center;
+        }
+
+        header {
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* --- FORM CARD --- */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            margin-bottom: 30px;
+            transition: transform 0.3s ease;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--accent-green);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-green);
+            box-shadow: var(--neon-glow);
+        }
+
+        /* --- BUTTON --- */
+        .btn-main {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(90deg, var(--accent-green), #00c3ff);
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            font-weight: 900;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-main:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(0, 255, 157, 0.6);
+        }
+
+        .btn-main:active {
+            transform: scale(0.98);
+        }
+
+        /* --- RESULTS SECTION --- */
+        #result-section {
+            display: none; /* Hidden by default */
+        }
+
+        .score-display {
+            font-size: 4rem;
+            font-weight: 900;
+            line-height: 1;
+            margin: 10px 0;
+        }
+
+        .verdict-tag {
+            display: inline-block;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            border: 2px solid;
+        }
+
+        .roast-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+            font-style: italic;
+        }
+
+        /* Meter Bar */
+        .meter-container {
+            width: 100%;
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+        }
+        
+        .meter-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent);
+            background-size: 20px 20px;
+            animation: moveStripe 1s linear infinite;
+        }
+
+        @keyframes moveStripe {
+            0% { background-position: 0 0; }
+            100% { background-position: 20px 20px; }
+        }
+
+        /* Share Buttons */
+        .share-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .btn-share {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            font-size: 0.9rem;
+        }
+        .btn-share:hover { opacity: 0.9; }
+        .bg-x { background: #000; border: 1px solid #333; }
+        .bg-insta { background: linear-gradient(45deg, #405de6, #5851db, #833ab4, #c13584, #e1306c, #fd1d1d); }
+        .bg-tiktok { background: #000; border: 1px solid #00f2ea; box-shadow: 2px 2px 0 #ff0050; }
+
+        /* --- LEADERBOARD --- */
+        .leaderboard {
+            margin-top: 50px;
+            text-align: left;
+        }
+        
+        .leaderboard h3 {
+            margin-bottom: 15px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .lb-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+        
+        .lb-score { font-weight: bold; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shake-anim {
+            animation: shake 0.5s;
+        }
+
+        /* --- MEDIA QUERIES --- */
+        @media (max-width: 480px) {
+            header h1 { font-size: 2rem; }
+            .score-display { font-size: 3rem; }
+            .share-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Am I <span class="highlight">Cooked?</span> 🍳</h1>
+            <p>Will AI take your job or are you safe? Let's find out.</p>
+        </header>
+
+        <div class="card" id="input-card">
+            <div class="input-group">
+                <label for="major">Your Major</label>
+                <input type="text" id="major" placeholder="e.g. Computer Science, Philosophy, Underwater Basket Weaving" autocomplete="off">
+            </div>
+
+            <div class="input-group">
+                <label for="gradYear">Graduation Year</label>
+                <input type="number" id="gradYear" placeholder="e.g. 2026" min="2020" max="2035">
+            </div>
+
+            <div class="input-group">
+                <label for="gpa">Current GPA (Be Honest)</label>
+                <input type="number" id="gpa" placeholder="0.0 - 4.0" step="0.1" min="0" max="4.0">
+            </div>
+
+            <button class="btn-main" onclick="calculateCookedness()">Analyze My Future</button>
+        </div>
+
+        <div class="card" id="result-section">
+            <h2>Your Diagnosis</h2>
+            
+            <div class="meter-container">
+                <div class="meter-fill" id="meter-fill"></div>
+            </div>
+
+            <div class="score-display" id="score-val">0%</div>
+            <div id="verdict-badge" class="verdict-tag">Loading...</div>
+            
+            <p class="roast-text" id="roast-msg">
+                Calculating the trajectory of your inevitable doom...
+            </p>
+
+            <div class="share-buttons">
+                <button class="btn-share bg-tiktok" onclick="shareResult('TikTok')">Share on TikTok</button>
+                <button class="btn-share bg-insta" onclick="shareResult('Instagram')">Share on IG</button>
+                <button class="btn-share bg-x" onclick="shareResult('Twitter')">Post on X</button>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <button onclick="resetApp()" style="background:transparent; border:none; color:var(--text-muted); text-decoration:underline; cursor:pointer;">Check another major</button>
+            </div>
+        </div>
+
+        <div class="leaderboard">
+            <h3>🔥 Cooked Leaderboard (Avg)</h3>
+            <div class="card" style="padding: 15px;">
+                <div class="lb-item"><span>Graphic Design</span> <span class="lb-score" style="color:var(--accent-red)">98% Cooked</span></div>
+                <div class="lb-item"><span>Journalism</span> <span class="lb-score" style="color:var(--accent-red)">92% Cooked</span></div>
+                <div class="lb-item"><span>Computer Science</span> <span class="lb-score" style="color:var(--accent-yellow)">75% Cooked</span></div>
+                <div class="lb-item"><span>Plumbing/Trades</span> <span class="lb-score" style="color:var(--accent-green)">2% Cooked</span></div>
+                <div class="lb-item"><span>Nursing</span> <span class="lb-score" style="color:var(--accent-green)">5% Cooked</span></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function calculateCookedness() {
+            // 1. Get Inputs
+            const majorInput = document.getElementById('major').value.toLowerCase().trim();
+            const gradYear = parseInt(document.getElementById('gradYear').value);
+            const gpa = parseFloat(document.getElementById('gpa').value);
+
+            // Validation
+            if (!majorInput || !gradYear || isNaN(gpa)) {
+                alert("Bestie, fill out the form properly. The AI can't read your mind (yet).");
+                return;
+            }
+
+            // 2. The "Algorithm"
+            let baseScore = 50; // Neutral start
+            let roast = "";
+            let verdict = "";
+
+            // Keyword Detection Logic
+            const highRisk = ['computer science', 'coding', 'software', 'graphic design', 'writing', 'english', 'journalism', 'marketing', 'accounting', 'finance', 'translation'];
+            const medRisk = ['business', 'law', 'history', 'psychology', 'hr', 'human resources', 'management', 'biology', 'chemistry'];
+            const safe = ['nursing', 'medical', 'doctor', 'plumbing', 'electrician', 'trade', 'welding', 'culinary', 'agriculture', 'education', 'teaching', 'construction'];
+
+            let riskCategory = "medium";
+
+            // Determine Risk
+            if (highRisk.some(keyword => majorInput.includes(keyword))) {
+                baseScore = 85;
+                riskCategory = "high";
+            } else if (safe.some(keyword => majorInput.includes(keyword))) {
+                baseScore = 15;
+                riskCategory = "low";
+            } else if (medRisk.some(keyword => majorInput.includes(keyword))) {
+                baseScore = 50;
+                riskCategory = "medium";
+            }
+
+            // Adjust for GPA (Lower GPA = More Cooked generally, unless you're a dropout genius)
+            if (gpa < 2.5) {
+                baseScore += 10;
+            } else if (gpa > 3.8) {
+                baseScore -= 5; // Smart cookie, might survive
+            }
+
+            // Adjust for Grad Year (Further out = More AI advancements = More Cooked)
+            const yearsUntilGrad = gradYear - new Date().getFullYear();
+            if (yearsUntilGrad > 3) {
+                baseScore += 5;
+            }
+
+            // Cap Score
+            if (baseScore > 100) baseScore = 100;
+            if (baseScore < 0) baseScore = 0;
+
+            // 3. Generate Roast
+            if (majorInput.includes('computer science') || majorInput.includes('software')) {
+                roast = "POV: You spent 4 years learning syntax just for Devin AI to do it in 4 seconds. Hope you like fixing legacy code written by bots.";
+            } else if (majorInput.includes('graphic design') || majorInput.includes('art')) {
+                roast = "MidJourney can already paint better than you and it doesn't need coffee breaks. Your future is prompting, not painting.";
+            } else if (majorInput.includes('psychology')) {
+                roast = "You'll be needed to provide therapy to all the CS majors who lost their jobs. Job security secured.";
+            } else if (majorInput.includes('business')) {
+                roast = "You're just going to use ChatGPT to write emails to other people using ChatGPT to read them. The circle of life.";
+            } else if (riskCategory === "low") {
+                roast = "Honestly? You're chilling. Robots can't fix a toilet or insert a catheter (yet). You are the chosen one.";
+            } else if (riskCategory === "high") {
+                roast = "It’s not looking good, fam. Better start learning how to repair the robots that will replace you.";
+            } else {
+                roast = "You're in the 'Medium Rare' zone. AI might not take your job entirely, but it's definitely going to make you do the work of 3 people.";
+            }
+
+            // 4. Determine Verdict Visuals
+            let color = "";
+            let verdictText = "";
+
+            if (baseScore >= 80) {
+                color = "var(--accent-red)";
+                verdictText = "FULLY COOKED 🍖";
+            } else if (baseScore >= 40) {
+                color = "var(--accent-yellow)";
+                verdictText = "MEDIUM RARE 🥩";
+            } else {
+                color = "var(--accent-green)";
+                verdictText = "RAW / UNCOOKABLE 🥗";
+            }
+
+            // 5. Render Results
+            const inputCard = document.getElementById('input-card');
+            const resultSection = document.getElementById('result-section');
+            const meterFill = document.getElementById('meter-fill');
+            const scoreVal = document.getElementById('score-val');
+            const verdictBadge = document.getElementById('verdict-badge');
+            const roastMsg = document.getElementById('roast-msg');
+
+            // Hide Input, Show Result
+            inputCard.style.display = 'none';
+            resultSection.style.display = 'block';
+            resultSection.classList.add('shake-anim'); // Add shake effect
+
+            // Set Content
+            scoreVal.innerText = baseScore + "%";
+            roastMsg.innerText = roast;
+            verdictBadge.innerText = verdictText;
+            verdictBadge.style.borderColor = color;
+            verdictBadge.style.color = color;
+            scoreVal.style.color = color;
+
+            // Animate Meter (setTimeout to ensure transition plays after display:block)
+            setTimeout(() => {
+                meterFill.style.width = baseScore + "%";
+                meterFill.style.backgroundColor = color;
+            }, 100);
+        }
+
+        function resetApp() {
+            document.getElementById('input-card').style.display = 'block';
+            document.getElementById('result-section').style.display = 'none';
+            document.getElementById('meter-fill').style.width = '0%';
+            // Clear inputs if desired, or keep them for tweaking
+        }
+
+        function shareResult(platform) {
+            const score = document.getElementById('score-val').innerText;
+            const major = document.getElementById('major').value;
+            const text = `I just found out my ${major} degree is ${score} COOKED by AI 💀. Check yours here:`;
+            
+            // Mock sharing links
+            if(platform === 'Twitter') {
+                window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+            } else {
+                alert(`[Mock Action] Copied to clipboard for ${platform}: "${text}"`);
+            }
+        }
+    </script>
+</body>
+</html>
