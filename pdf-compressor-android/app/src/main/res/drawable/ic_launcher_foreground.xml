@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A page with two arrows pressing towards the middle line. Fits the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36,27 L63,27 L74,38 L74,81 L36,81 Z" />
+    <path
+        android:fillColor="#B9D3E8"
+        android:pathData="M63,27 L63,38 L74,38 Z" />
+    <path
+        android:fillColor="#1E5A8C"
+        android:pathData="M43,52.5 L67,52.5 L67,55.5 L43,55.5 Z" />
+    <path
+        android:strokeColor="#1E5A8C"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M55,34 L55,47 M49.5,41.5 L55,47 L60.5,41.5" />
+    <path
+        android:strokeColor="#1E5A8C"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M55,74 L55,61 M49.5,66.5 L55,61 L60.5,66.5" />
+</vector>
