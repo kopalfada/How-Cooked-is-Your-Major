@@ -436,13 +436,24 @@ private fun ResultCard(
 
 @Composable
 private fun Details(report: CompressionReport, verified: Boolean) {
+    fun count(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
     val lines = buildList {
-        add("${report.pageCount} ${if (report.pageCount == 1) "page" else "pages"}" + if (verified) ", structure verified" else "")
-        if (report.jpegsOptimized > 0) add("${report.jpegsOptimized} JPEG images repacked losslessly")
-        if (report.imagesPredicted > 0) add("${report.imagesPredicted} images re-encoded with PNG prediction")
-        if (report.duplicatesMerged > 0) add("${report.duplicatesMerged} duplicate images, fonts or objects merged")
-        if (report.streamsRecompressed > 0) add("${report.streamsRecompressed} data streams re-compressed")
-        if (report.thumbnailsRemoved > 0) add("${report.thumbnailsRemoved} embedded thumbnails removed")
+        add(count(report.pageCount, "page", "pages") + if (verified) ", structure verified" else "")
+        if (report.jpegsOptimized > 0) {
+            add(count(report.jpegsOptimized, "JPEG image", "JPEG images") + " repacked losslessly")
+        }
+        if (report.imagesPredicted > 0) {
+            add(count(report.imagesPredicted, "image", "images") + " re-encoded with PNG prediction")
+        }
+        if (report.duplicatesMerged > 0) {
+            add(count(report.duplicatesMerged, "duplicate object", "duplicate objects") + " merged (images, fonts and the like)")
+        }
+        if (report.streamsRecompressed > 0) {
+            add(count(report.streamsRecompressed, "data stream", "data streams") + " re-compressed")
+        }
+        if (report.thumbnailsRemoved > 0) {
+            add(count(report.thumbnailsRemoved, "embedded thumbnail", "embedded thumbnails") + " removed")
+        }
         addAll(report.notes)
         add("Finished in ${formatDuration(report.elapsedMillis)}")
     }

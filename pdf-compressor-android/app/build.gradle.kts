@@ -23,8 +23,8 @@ android {
         applicationId = "com.losslesspdf.compressor"
         minSdk = 26 // PDFBox 3 needs java.nio.file and method handles (Android 8.0+)
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
