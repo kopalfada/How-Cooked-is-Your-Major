@@ -39,14 +39,14 @@ static V3 deep(const uniform Ctx &C,V3 o,V3 d,float jit,float pw,int ix,int iy){
         #define TOL(v) v3((cy*(v).x+sy*(v).z)*cp+(v).y*sp_,(v).y*cp-(cy*(v).x+sy*(v).z)*sp_,-sy*(v).x+cy*(v).z)
         V3 lo=TOL(q)*(1/sc),ld=TOL(d); float t=t0/sc,m; bool hit=false; for(uniform int i=0;i<72;i++){ float e=whale(lo+ld*t,tm+wi*2.1f,m); if(e<.004f+t*pw*.5f){hit=true;break;} t+=e; if(t*sc>min(t1,tmax))break; }
         if(hit){ V3 p=lo+ld*t; uniform float e=.02f; float m2; float w0=whale(p,tm+wi*2.1f,m2); V3 n=norm(v3(whale(p+v3(e,0,0),tm+wi*2.1f,m2)-w0,whale(p+v3(0,e,0),tm+wi*2.1f,m2)-w0,whale(p+v3(0,0,e),tm+wi*2.1f,m2)-w0)); w0=whale(p,tm+wi*2.1f,m);
-          float nn=fbmp(p*3.1f,5,820); n=norm(n+v3(nn,fbmp(p*3.1f+9,5,821),fbmp(p*3.1f+4,5,822))*.10f); V3 sl=TOL(SW); float dl=max(dot(n,sl),0.f); float up=.5f+.5f*n.y; V3 wp=o+d*(t*sc); V2 cq={wp.x-SW.x/SW.y*wp.y,wp.z-SW.z/SW.y*wp.y}; float cs=caus(cq,tm,.05f);
+          float nn=fbmp(p*3.1f,5,820); n=norm(n+v3(nn,fbmp(p*3.1f+9,5,821),fbmp(p*3.1f+4,5,822))*.10f); V3 sl=TOL(SW); float dl=max(dot(n,sl),0.f); float up=.5f+.5f*n.y; V3 wp=o+d*(t*sc); V2 cq={wp.x-SW.x/SW.y*wp.y+C.P[58],wp.z-SW.z/SW.y*wp.y+C.P[59]}; float cs=caus(cq,tm,.05f);
           float sp2=ss(.30f,.55f,fbmp(p*1.7f,4,830)); V3 a=mix(v3(.040f,.050f,.060f),v3(.42f,.46f,.48f),sat(m*(.75f+.7f*nn))); a=a*(1+.5f*nn)+v3(.13f,.14f,.14f)*(sp2*.35f); 
           float dp=max(-wp.y,0.f); V3 lt=expv(KA*(-dp*1.05f)); bg=a*lt*(sp*(.80f*dl*(.35f+1.5f*cs)+.055f*up+.008f)); float F=.03f+.35f*pow(1-sat(-dot(ld,n)),4); bg=bg+v3(.05f,.22f,.30f)*lt*(F*sp*.05f*up); tmax=t*sc; sf=true; }
       }}}}
   // water column: in-scatter with light shafts
   float mu=dot(d,SW); float ph=.30f+.75f*hg(mu,.62f)*4+.22f*hg(mu,-.5f)*4; float T=1; V3 od=v3(0,0,0); uniform int N=44; float tprev=0; float far=min(tmax,90.f);
   for(uniform int i=0;i<N;i++){ float a=(i+jit)/N; float t=far*a*a*.92f+far*a*.08f; float dt=t-tprev; tprev=t; V3 p=o+d*t; float dp=-p.y; if(dp<=0) continue;
-    V2 q={p.x-SW.x/SW.y*p.y,p.z-SW.z/SW.y*p.y}; float bl=sat(dp/160.f+t/140.f); float c=caus(q*(1.f+0*bl),tm,bl); c=mix(1.f,c,shaft); V3 lt=expv(KA*(-dp*1.05f)); V3 Tr=expv(KA*(-t)); 
+    V2 q={p.x-SW.x/SW.y*p.y+C.P[58],p.z-SW.z/SW.y*p.y+C.P[59]}; float bl=sat(dp/160.f+t/140.f); float c=caus(q*(1.f+0*bl),tm,bl); c=mix(1.f,c,shaft); V3 lt=expv(KA*(-dp*1.05f)); V3 Tr=expv(KA*(-t)); 
     float part=1+.35f*vnoise(p*.22f,840); V3 sc=v3(.0013f,.0066f,.0098f)*part; col=col+lt*Tr*sc*(sp*dt*(ph*c*.80f+.22f)); }
   V3 Te=expv(KA*(-tmax)); if(sf) col=col+bg*Te;
   // drifting particles: walk the cells the ray crosses

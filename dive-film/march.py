@@ -55,6 +55,13 @@ def whales(f):
     for do,dd,y,sc in((0,0,-15.6,1.),(-.055,-3.2,-12.7,.44)):
         c=_wp(f,do,dd); v=_wp(f+2,do,dd)-_wp(f-2,do,dd); t=(f-880)/24; o+=[c[0],y-.95*t+.25*np.sin(t*1.1+do*20),c[1],np.arctan2(v[1],v[0]),-.03+.04*np.sin(t+do*9),sc]
     return o
+_ca=None
+def _carry(t):   # the plunge outruns the sunbeams: let their pattern travel with the camera, easing to rest by frame 880
+    global _ca
+    if _ca is None:
+        g=np.arange(798,881,.25); q=np.array([[_px(x)*1000,_pz(x)*1000] for x in g],float).reshape(len(g),2); w=.92*(1-ss(836,880,(g[1:]+g[:-1])/2)); st=np.diff(q,axis=0)*np.asarray(w)[:,None]
+        _ca=g,np.vstack([np.cumsum(st[::-1],axis=0)[::-1],np.zeros((1,2))])
+    return [np.interp(t,_ca[0],_ca[1][:,i]) if t<880.5 else 0. for i in(0,1)]
 def storm(f,W,H,ns=4,mask=None):
     global _st
     if _st is None:
@@ -68,7 +75,7 @@ def storm(f,W,H,ns=4,mask=None):
             if 0<=t-ff<14 and k<2:
                 a=float(_head(ff))+np.radians(brg)*.35; r=20+6*(k); e=np.exp(-(t-ff)/2.6)*(1+.6*np.sin((t-ff)*2.6))*abs(s); P[33+k*4:37+k*4]=[P[0]+r*np.sin(a),ht,P[2]-r*np.cos(a),e*3.2]; k+=1
         P[41]=float(np.interp(t,(799,801,808,822,846),(1,1,.72,.32,0))); P[42]=float(np.interp(t,(800,830,950,1010),(.8,.9,.95,1.))); P[43]=1 if 850<t<1010 else 0; P[44]=float(ss(1000,1045,t)); P[45]=float(ss(938,1005,t))
-        P[46:58]=whales(t)
+        P[46:58]=whales(t); P[58:60]=_carry(t)
         A=[isp.fp(x) for x in T]; rows=list(range(0,H,8)); PP=isp.fp(P); BF,MM=isp.fp(b),isp.fp(m)
         list(isp.pool.map(lambda y:L.render(BF,W,H,y,min(y+8,H),PP,*A,MM),rows))
     return b
