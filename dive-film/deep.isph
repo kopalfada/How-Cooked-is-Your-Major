@@ -1,0 +1,68 @@
+// underwater, metres. y=0 is the mean surface.
+#define KA v3(.135f,.0335f,.0215f)
+static float caus(V2 q,uniform float t,float blur){ // light pattern focused by the waves, along the refracted sun
+  float a=1-abs(vnoise(v3(q.x*.42f,t*.35f,q.y*.42f),800)+.45f*vnoise(v3(q.x*1.05f,t*.5f,q.y*1.05f),801))*2.1f; float b=1-abs(vnoise(v3(q.x*1.7f+5,t*.7f,q.y*1.7f),802))*2.f; 
+  return mix(pow(max(a,0.f),4.f)*2.1f*(.55f+.9f*max(b,0.f)*(1-blur)),.55f,blur*.55f);}
+static float smin(float a,float b,float k){float h=sat(.5f+.5f*(b-a)/k);return mix(b,a,h)-k*h*(1-h);}
+static float ell(V3 p,V3 r){float k0=len(v3(p.x/r.x,p.y/r.y,p.z/r.z));float k1=len(v3(p.x/(r.x*r.x),p.y/(r.y*r.y),p.z/(r.z*r.z)));return k0*(k0-1)/max(k1,1e-5f);}
+// humpback, nose toward +x, about 13 m
+static float whale(V3 p,uniform float t,float &mat){ mat=0;
+  uniform float w=t*1.25f; float bx=sat((2.f-p.x)/9.f); p.y-=sin(w-p.x*.32f)*.95f*bx*bx*1.25f; p.y+=.02f*(p.x+1)*(p.x+1)*.25f;
+  // body radius profile along x
+  float u=(p.x+7.2f)/13.2f; float s=sat(u); float r=1.50f*pow(max(sin(PI*pow(s,1.28f)),0.f),.64f)*(1-.06f*s)+.17f*(1-s)+.06f; float yy=p.y+.22f*s*s; float bel=yy<0?1.10f:.92f;
+  float dx=max(max(-u,u-1),0.f)*13.2f; float d=sqrt(sq(yy/bel)+sq(p.z*1.06f)); d=sqrt(sq(max(d-r,0.f))+dx*dx)+min(d-r,0.f);
+  // throat grooves
+  if(yy<.05f&&u>.42f){ float an=atan2(p.z,-yy); d+=.030f*cos(an*34)*ss(.42f,.6f,u)*ss(.99f,.9f,u)*ss(1.4f,.9f,abs(an)); if(abs(an)<1.25f&&u>.45f) mat=.75f*ss(1.25f,.8f,abs(an)); }
+  // jaw line + head knobs
+  if(u>.72f){ d+=.05f*exp(-sq((yy+.12f-.5f*sq(u-.72f))/.06f)); float kx=(p.x-floor(p.x/.42f)*.42f-.21f); float kz=abs(p.z)-.38f; if(yy>0) d-=.05f*exp(-(kx*kx+kz*kz)/.010f); }
+  // dorsal
+  V3 q=p-v3(-2.9f,1.05f,0); d=smin(d,ell(v3(q.x+.35f*q.y,q.y,q.z),v3(.70f,.36f,.11f)),.25f);
+  // pectoral fins
+  float sz=p.z<0?-1.f:1.f; V3 f=v3(p.x-2.1f,p.y+.75f,abs(p.z)-1.05f); uniform float fa=.62f+.18f*sin(w*.7f+1); float cy=cos(fa),sy=sin(fa); f=v3(f.x+.36f*f.z,f.y*cy+f.z*sy,f.z*cy-f.y*sy); float fl=f.z/4.5f; 
+  float fw=.62f*sqrt(sat(1.02f-fl))*(.75f+.45f*sat(fl*2.4f)); float df=ell(v3(f.x+.05f*sin(fl*22)*fl,f.y,f.z-2.25f),v3(max(fw,.12f),.13f,2.4f)); if(df<d) mat=max(mat,.55f*ss(.25f,.6f,fl+.0f)); d=smin(d,df,.30f);
+  // flukes
+  V3 k=v3(p.x+7.1f,p.y,abs(p.z)); k.y-=.10f*k.z*sin(w+2.6f); float kw=.92f*(1-sq(k.z/2.35f))+.04f; float dk=ell(v3(k.x+.42f*k.z-.1f+.20f*exp(-k.z*6),k.y,k.z),v3(max(kw,.08f),.10f,2.35f)); d=smin(d,dk,.32f);
+  return d*.72f;}
+static V3 surfup(const uniform Ctx &C,V3 o,V3 d,float t,uniform float tm,float pw,V3 S,uniform float sp){ // looking at the sky through the surface
+  V3 w=o+d*t; V2 q={w.x,w.z}; float fe=t*pw/max(d.y,.1f); V3 n=wnorm(q,tm,max(fe,.05f),30)*-1.f; float c=-dot(d,n); float k=1-1.333f*1.333f*(1-c*c); 
+  if(k<=0){ V3 r=d-n*(2*dot(d,n)); float dn=sat(-r.y); return mix(v3(.020f,.16f,.22f),v3(.002f,.035f,.075f),dn)*(sp*.026f); }
+  float ct=sqrt(k); float rs=(1.333f*c-ct)/(1.333f*c+ct),rp=(c-1.333f*ct)/(c+1.333f*ct); float F=.5f*(rs*rs+rp*rp); V3 r=norm(d*1.333f+n*(1.333f*c-ct)); float sd=dot(r,S);
+  V3 e=envsky(r,S,sp)*1.7f+v3(1.f,.93f,.80f)*(sp*(1.9f*pow(max(sd,0.f),320.f)+.12f*pow(max(sd,0.f),14.f))); return e*v3(.62f,.80f,.90f)*(1-F)+v3(.006f,.055f,.10f)*(sp*.04f*F);}
+static V3 deep(const uniform Ctx &C,V3 o,V3 d,float jit,float pw,int ix,int iy){
+  uniform V3 S={C.P[20],C.P[21],C.P[22]}; uniform float sp=C.P[23],tm=C.P[13]; uniform float plunge=C.P[41], shaft=C.P[42], whl=C.P[43], amber=C.P[44];
+  uniform float hs=sqrt(max(1-S.y*S.y,0.f))/1.333f; uniform float hl=sqrt(S.x*S.x+S.z*S.z); uniform V3 SW={S.x/hl*hs,sqrt(1-hs*hs),S.z/hl*hs};  // refracted sun
+  float tmax=150; V3 bg=v3(0,0,0); bool sf=false; V3 col=v3(0,0,0);
+  if(d.y>.02f){ float tt=max((-o.y-.2f)/d.y,0.f); for(uniform int i=0;i<14;i++){ V3 w=o+d*tt; V2 q={w.x,w.z}; float g=wave(q,tm,tt*pw,14)*WA-w.y; if(g<.01f)break; tt+=max(g*.7f/max(d.y,.35f),.02f);} if(tt<tmax){tmax=tt;sf=true;bg=surfup(C,o,d,tt,tm,pw,S,sp);} }
+  // whales
+  for(uniform int wi=0;wi<2;wi++){ if(whl>0){ uniform int b=46+wi*6; uniform float sc=C.P[b+5]; V3 c=v3(C.P[b],C.P[b+1],C.P[b+2]); uniform float yaw=C.P[b+3],pit=C.P[b+4]; uniform float cy=cos(yaw),sy=sin(yaw),cp=cos(pit),sp_=sin(pit);
+      V3 q=o-c; float bb=dot(q,d),cc=dot(q,q)-sq(9.4f*sc); float D=bb*bb-cc; if(D>0){ float t0=max(-bb-sqrt(D),0.f),t1=-bb+sqrt(D); if(t1>0&&t0<tmax){ 
+        #define TOL(v) v3((cy*(v).x+sy*(v).z)*cp+(v).y*sp_,(v).y*cp-(cy*(v).x+sy*(v).z)*sp_,-sy*(v).x+cy*(v).z)
+        V3 lo=TOL(q)*(1/sc),ld=TOL(d); float t=t0/sc,m; bool hit=false; for(uniform int i=0;i<72;i++){ float e=whale(lo+ld*t,tm+wi*2.1f,m); if(e<.004f+t*pw*.5f){hit=true;break;} t+=e; if(t*sc>min(t1,tmax))break; }
+        if(hit){ V3 p=lo+ld*t; uniform float e=.02f; float m2; float w0=whale(p,tm+wi*2.1f,m2); V3 n=norm(v3(whale(p+v3(e,0,0),tm+wi*2.1f,m2)-w0,whale(p+v3(0,e,0),tm+wi*2.1f,m2)-w0,whale(p+v3(0,0,e),tm+wi*2.1f,m2)-w0)); w0=whale(p,tm+wi*2.1f,m);
+          float nn=fbmp(p*3.1f,5,820); n=norm(n+v3(nn,fbmp(p*3.1f+9,5,821),fbmp(p*3.1f+4,5,822))*.10f); V3 sl=TOL(SW); float dl=max(dot(n,sl),0.f); float up=.5f+.5f*n.y; V3 wp=o+d*(t*sc); V2 cq={wp.x-SW.x/SW.y*wp.y,wp.z-SW.z/SW.y*wp.y}; float cs=caus(cq,tm,.05f);
+          float sp2=ss(.30f,.55f,fbmp(p*1.7f,4,830)); V3 a=mix(v3(.040f,.050f,.060f),v3(.42f,.46f,.48f),sat(m*(.75f+.7f*nn))); a=a*(1+.5f*nn)+v3(.13f,.14f,.14f)*(sp2*.35f); 
+          float dp=max(-wp.y,0.f); V3 lt=expv(KA*(-dp*1.05f)); bg=a*lt*(sp*(.80f*dl*(.35f+1.5f*cs)+.055f*up+.008f)); float F=.03f+.35f*pow(1-sat(-dot(ld,n)),4); bg=bg+v3(.05f,.22f,.30f)*lt*(F*sp*.05f*up); tmax=t*sc; sf=true; }
+      }}}}
+  // water column: in-scatter with light shafts
+  float mu=dot(d,SW); float ph=.30f+.75f*hg(mu,.62f)*4+.22f*hg(mu,-.5f)*4; float T=1; V3 od=v3(0,0,0); uniform int N=44; float tprev=0; float far=min(tmax,90.f);
+  for(uniform int i=0;i<N;i++){ float a=(i+jit)/N; float t=far*a*a*.92f+far*a*.08f; float dt=t-tprev; tprev=t; V3 p=o+d*t; float dp=-p.y; if(dp<=0) continue;
+    V2 q={p.x-SW.x/SW.y*p.y,p.z-SW.z/SW.y*p.y}; float bl=sat(dp/160.f+t/140.f); float c=caus(q*(1.f+0*bl),tm,bl); c=mix(1.f,c,shaft); V3 lt=expv(KA*(-dp*1.05f)); V3 Tr=expv(KA*(-t)); 
+    float part=1+.35f*vnoise(p*.22f,840); V3 sc=v3(.0013f,.0066f,.0098f)*part; col=col+lt*Tr*sc*(sp*dt*(ph*c*.80f+.22f)); }
+  V3 Te=expv(KA*(-tmax)); if(sf) col=col+bg*Te;
+  // drifting particles: walk the cells the ray crosses
+  { uniform float cs=1.1f; V3 p=o+d*.12f; float t=.12f; float g=0; for(uniform int i=0;i<22;i++){ int cx=(int)floor(p.x/cs),cy=(int)floor(p.y/cs),cz=(int)floor(p.z/cs); unsigned int h=hash3(cx,cy,cz,850); V3 c=v3((cx+.15f+.7f*u01(hsh(h+1)))*cs,(cy+.15f+.7f*u01(hsh(h+2)))*cs,(cz+.15f+.7f*u01(hsh(h+3)))*cs)+v3(sin(tm*.6f+u01(h)*6),cos(tm*.5f+u01(h)*9),sin(tm*.4f+u01(h)*4))*.07f; V3 q=c-o; float b=dot(q,d); if(b>.1f&&b<tmax){ float r=.0022f+.0040f*u01(hsh(h+4))*u01(hsh(h+5)); float rp=max(r,b*pw*.75f); float e=dot(q,q)-b*b; g+=exp(-e/(rp*rp))*sq(r/rp)*exp(-b*.10f); }
+      V3 nx=v3(((d.x>0?cx+1:cx)*cs-p.x)/d.x,((d.y>0?cy+1:cy)*cs-p.y)/d.y,((d.z>0?cz+1:cz)*cs-p.z)/d.z); float s=max(min(min(abs(nx.x),abs(nx.y)),abs(nx.z)),0.f)+.002f; p=p+d*s; t+=s; if(t>tmax)break; }
+    float dp=max(-o.y,0.f); col=col+expv(KA*(-dp*.95f))*v3(.55f,.85f,.95f)*(g*sp*.055f); }
+  if(C.P[45]>.001f){ // living light: plankton that answers as the daylight dies
+    uniform float cs=1.9f; V3 p=o+d*.3f; float t=.3f; V3 gl=v3(0,0,0); for(uniform int i=0;i<30;i++){ int cx=(int)floor(p.x/cs),cy=(int)floor(p.y/cs),cz=(int)floor(p.z/cs); unsigned int h=hash3(cx,cy,cz,890); if(u01(h)<.62f){ float s1=u01(hsh(h+1)),s2=u01(hsh(h+2)),s3=u01(hsh(h+3)); V3 c=v3((cx+.2f+.6f*s1)*cs,(cy+.2f+.6f*s2)*cs,(cz+.2f+.6f*s3)*cs)+v3(sin(tm*.7f+s1*9),cos(tm*.6f+s2*9),sin(tm*.5f+s3*9))*.10f; V3 q=c-o; float b=dot(q,d); if(b>.25f&&b<tmax){ float e=dot(q,q)-b*b; float sz=u01(hsh(h+4)); float r=max(.006f+.016f*sz*sz*sz,b*pw*.8f); float r0=.006f+.016f*sz*sz*sz; float pl=.35f+.65f*sq(.5f+.5f*sin(tm*(1.2f+2.f*s2)+s3*40)); float I=pl*sq(r0/r)*exp(-b*.075f)*ss(.25f,1.2f,b); float x=e/(r*r); V3 col0=s1<.62f?v3(.10f,.72f,.95f):(s1<.90f?v3(.18f,.95f,.72f):v3(1.f,.56f,.18f)); gl=gl+col0*(I*(exp(-x*1.3f)*1.6f+.050f/(1+x*.10f)/(1+x*.02f))); } }
+      V3 nx=v3(((d.x>0?cx+1:cx)*cs-p.x)/d.x,((d.y>0?cy+1:cy)*cs-p.y)/d.y,((d.z>0?cz+1:cz)*cs-p.z)/d.z); float s=max(min(min(abs(nx.x),abs(nx.y)),abs(nx.z)),0.f)+.002f; p=p+d*s; t+=s; if(t>tmax)break; }
+    col=col+gl*(C.P[45]*2.6f); }
+  // the plunge: a storm of bubbles that rises past the lens and clears
+  if(plunge>.003f){ uniform float cs=.085f; V3 vel=v3(0,-tm*.9f,0); V3 p0=o+vel; float g=0,rim=0; float tr=1; float bc=0;
+    V3 p=p0+d*.10f; float t=.10f; for(uniform int i=0;i<40;i++){ int cx=(int)floor(p.x/cs),cy=(int)floor(p.y/cs),cz=(int)floor(p.z/cs); unsigned int h=hash3(cx,cy,cz,860); float cl=ss(-.25f,.45f,vnoise(p*2.1f,861)+plunge*1.1f-.45f); if(u01(h)<.85f*cl){ V3 c=v3(cx+.25f+.5f*u01(hsh(h+1)),cy+.25f+.5f*u01(hsh(h+2)),cz+.25f+.5f*u01(hsh(h+3)))*cs; float R=cs*(.05f+.20f*sq(u01(hsh(h+4)))); V3 q=c-p0; float b=dot(q,d); float e2=dot(q,q)-b*b; float x=e2/(R*R); if(x<1&&b>.05f){ V3 n=norm(p0+d*(b-sqrt(max(R*R-e2,0.f)))-c); float f=pow(x,3.f); float hl2=pow(max(dot(n,norm(SW-d)),0.f),60.f); float a=.12f+.80f*f; bc+=tr*(a*(.35f+.5f*max(n.y,0.f)+.2f)+hl2*2.5f); tr*=1-a*.8f; } }
+      V3 nx=v3(((d.x>0?cx+1:cx)*cs-p.x)/d.x,((d.y>0?cy+1:cy)*cs-p.y)/d.y,((d.z>0?cz+1:cz)*cs-p.z)/d.z); float s=max(min(min(abs(nx.x),abs(nx.y)),abs(nx.z)),0.f)+.0004f; p=p+d*s; t+=s; if(tr<.03f)break; }
+    float mist=0; for(uniform int i=0;i<8;i++){ V3 m=p0+d*(.25f+i*.22f+jit*.2f); mist+=max(fbmp(m*2.6f,4,870)+plunge*1.25f-.62f,0.f)*.5f; } mist=1-exp(-mist*1.3f);
+    V3 wc=v3(.36f,.58f,.68f)*(sp*.075f); col=mix(col,wc*(.6f+.5f*sat(d.y+.4f)),mist*sat(plunge*1.6f)); col=col*mix(1.f,tr,sat(plunge*3))+v3(.55f,.80f,.86f)*(bc*sp*.10f*sat(plunge*3)); }
+  // as we sink the shafts pick up the threads of the iris
+  if(amber>0){ float c=dot(d,SW*-1.f); V3 q=d+SW*c; float rr=acos(clamp(c,-1.f,1.f)); V3 e1=norm(cross(SW,v3(0,1,.2f))); V3 e2=cross(SW,e1); float a=atan2(dot(q,e2),dot(q,e1)); float f=fbmp(v3(cos(a)*9,sin(a)*9,rr*1.2f),5,880)+.6f*fbmp(v3(cos(a)*34,sin(a)*34,rr*2.f),4,884); f=pow(sat(.45f+f*.7f),1.6f); float ring=ss(.16f,.50f,rr); V3 tint=mix(v3(.95f,.50f,.12f),v3(.18f,.50f,.62f),ss(.24f,.52f,rr)); col=col+tint*(f*ring*amber*.055f); }
+  return col;}

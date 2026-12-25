@@ -1,0 +1,43 @@
+// shared maths + noise for every kernel
+#pragma once
+#undef PI
+#define PI 3.14159265f
+typedef float<3> V3; typedef float<2> V2;
+static inline V3 v3(float x,float y,float z){V3 r={x,y,z};return r;}
+static inline float dot(V3 a,V3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+static inline float len(V3 a){return sqrt(dot(a,a));}
+static inline V3 norm(V3 a){return a*(1.f/max(len(a),1e-20f));}
+static inline V3 cross(V3 a,V3 b){return v3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x);}
+static inline float sat(float x){return clamp(x,0.f,1.f);}
+static inline float mix(float a,float b,float t){return a+(b-a)*t;}
+static inline V3 mix(V3 a,V3 b,float t){return a+(b-a)*t;}
+static inline float ss(float a,float b,float x){float t=sat((x-a)/(b-a));return t*t*(3-2*t);}
+static inline V3 expv(V3 a){return v3(exp(a.x),exp(a.y),exp(a.z));}
+static inline float sq(float x){return x*x;}
+static inline unsigned int hsh(unsigned int x){x^=x>>16;x*=0x7feb352dU;x^=x>>15;x*=0x846ca68bU;x^=x>>16;return x;}
+static inline unsigned int hash3(int x,int y,int z,int s){return hsh((unsigned int)x*73856093U^(unsigned int)y*19349663U^(unsigned int)z*83492791U^(unsigned int)s*2654435761U);}
+static inline float u01(unsigned int h){return (h&0xffffff)*(1.f/16777216.f);}
+static inline float gradd(unsigned int h,float x,float y,float z){ // perlin gradients
+  unsigned int b=h&15; float u=b<8?x:y; float v=b<4?y:((b==12||b==14)?x:z); return ((b&1)?-u:u)+((b&2)?-v:v);}
+static float pnoise(V3 p,int s){
+  float fx=floor(p.x),fy=floor(p.y),fz=floor(p.z); int ix=(int)fx,iy=(int)fy,iz=(int)fz; float x=p.x-fx,y=p.y-fy,z=p.z-fz;
+  float u=x*x*x*(x*(x*6-15)+10),v=y*y*y*(y*(y*6-15)+10),w=z*z*z*(z*(z*6-15)+10);
+  #define G(a,b,c) gradd(hash3(ix+a,iy+b,iz+c,s),x-a,y-b,z-c)
+  float a=mix(mix(G(0,0,0),G(1,0,0),u),mix(G(0,1,0),G(1,1,0),u),v), b=mix(mix(G(0,0,1),G(1,0,1),u),mix(G(0,1,1),G(1,1,1),u),v);
+  #undef G
+  return mix(a,b,w);}
+static float vnoise(V3 p,int s){
+  float fx=floor(p.x),fy=floor(p.y),fz=floor(p.z); int ix=(int)fx,iy=(int)fy,iz=(int)fz; float x=p.x-fx,y=p.y-fy,z=p.z-fz;
+  float u=x*x*x*(x*(x*6-15)+10),v=y*y*y*(y*(y*6-15)+10),w=z*z*z*(z*(z*6-15)+10);
+  #define G(a,b,c) u01(hash3(ix+a,iy+b,iz+c,s))
+  float a=mix(mix(G(0,0,0),G(1,0,0),u),mix(G(0,1,0),G(1,1,0),u),v), b=mix(mix(G(0,0,1),G(1,0,1),u),mix(G(0,1,1),G(1,1,1),u),v);
+  #undef G
+  return mix(a,b,w)*2-1;}
+static float fbmp(V3 p,uniform int o,int s){float r=0,a=1; for(uniform int i=0;i<o;i++){r+=a*pnoise(p,s+i);a*=.5f;p=p*2.03f+7.1f;} return r;}
+static float fbmv(V3 p,uniform int o,int s){float r=0,a=1; for(uniform int i=0;i<o;i++){r+=a*vnoise(p,s+i);a*=.5f;p=p*2.03f+7.1f;} return r;}
+static void worley(V3 p,int s,float &d1,float &d2,float &id){
+  float fx=floor(p.x),fy=floor(p.y),fz=floor(p.z); d1=9;d2=9;id=0;
+  for(uniform int a=-1;a<2;a++)for(uniform int b=-1;b<2;b++)for(uniform int c=-1;c<2;c++){
+    unsigned int h=hash3((int)fx+a,(int)fy+b,(int)fz+c,s); unsigned int h2=hsh(h+1); unsigned int h3=hsh(h+2);
+    float d=len(v3(fx+a+u01(h)-p.x,fy+b+u01(h2)-p.y,fz+c+u01(h3)-p.z));
+    if(d<d1){d2=d1;d1=d;id=u01(hsh(h+3));}else if(d<d2)d2=d;}}

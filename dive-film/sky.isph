@@ -1,0 +1,24 @@
+// procedural star field + galaxy band; pw = angular size of a pixel
+#pragma once
+#include "common.isph"
+static V3 starlayer(V3 d,uniform float K,float pw,uniform float thr,uniform float amp,int s){
+  V3 p=d*K; int ix=(int)floor(p.x),iy=(int)floor(p.y),iz=(int)floor(p.z); V3 c=v3(0,0,0); float rad=max(pw*.62f,.00035f);
+  float fx=p.x-ix,fy=p.y-iy,fz=p.z-iz; int sx=fx<.5f?-1:1,sy=fy<.5f?-1:1,sz=fz<.5f?-1:1;
+  for(uniform int k=0;k<8;k++){ int jx=ix+((k&1)?sx:0),jy=iy+((k&2)?sy:0),jz=iz+((k&4)?sz:0);
+    unsigned int h=hash3(jx,jy,jz,s); float r0=u01(h);
+    if(r0<thr){ unsigned int h2=hsh(h+11); unsigned int h3=hsh(h+12); unsigned int h4=hsh(h+13); unsigned int h5=hsh(h+14);
+      V3 q=norm(v3(jx+.25f+.5f*u01(h2),jy+.25f+.5f*u01(h3),jz+.25f+.5f*u01(h4))); V3 df=d-q; float a2=dot(df,df)/(rad*rad);
+      if(a2<16){ float m=pow(u01(h5)+.012f,-1.15f); float t=u01(hsh(h+15)); V3 col=t<.35f?v3(1.f,.76f,.52f):(t<.7f?v3(1.f,.95f,.88f):v3(.68f,.80f,1.f));
+        c=c+col*(amp*min(m,60.f)*exp(-a2*1.4f)); } } }
+  return c;}
+static V3 sky(V3 d,float pw,uniform float mw){
+  V3 c=starlayer(d,38,pw,.20f,.030f,5)+starlayer(d,95,pw,.24f,.0085f,6)+starlayer(d,17,pw,.12f,.085f,7);
+  // galaxy band
+  V3 ax=norm(v3(.42f,.80f,-.43f)); float h=dot(d,ax); V3 q=d*2.2f; float w=fbmp(q*1.1f,3,40);
+  float band=exp(-sq((h+.10f*w)/.17f)), core=exp(-sq((h+.05f*w)/.06f));
+  float dust=ss(-.05f,.42f,fbmp(d*4.5f+v3(3,1,2),6,44)+.45f*core-.12f);
+  float cl=.55f+.7f*fbmp(d*3.f,5,50); cl=max(cl,0.f);
+  V3 g=mix(v3(.20f,.25f,.38f),v3(1.f,.70f,.45f),core*.8f)*(band*cl*.050f+core*.05f)*(1-.86f*dust*band);
+  g=g+starlayer(d,210,pw,.5f*1.f,.0032f,8)*(band*(1-.8f*dust));
+  float nb=ss(.12f,.8f,fbmp(d*2.6f+v3(9,2,5),5,60)); g=g+v3(.55f,.12f,.16f)*(nb*band*.020f);
+  return c+g*mw;}
