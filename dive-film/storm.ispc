@@ -46,12 +46,12 @@ static float dens(const uniform Ctx &C,V3 p,float h,int lod,float fp,float &skip
     if(h<2.1f){ float a3=ph-tm*.045f+.9f*lr; float l=tx(C,v3(cos(a3)*r*.026f,sin(a3)*r*.026f,.37f+h*.03f),0)+.35f*(tx(C,v3(p.x,h,p.z)*.11f,1)-.48f)*2; float lc=ss(.22f,.60f,l)*ss(.55f,.85f,h)*ss(1.95f,1.3f,h)*.85f*ss(6.f,10.f,r); d=max(d,lc*ss(rw+1,rw-2,r)); }
     d*=ss(720,520,r);
   }
-  if(r>430){ float x,y; V3 n=norm(v3(p.x,p.y+RE,p.z)); ll(C,n,x,y); float g=bl(C,x,y,4,1,C.cl,fp); float tp=2.2f+9.f*g; float e=mix(ss(.03f,.95f,g),g*g*1.15f+.10f*g,ss(5.f,20.f,fp))*ss(tp,tp*.72f,h)*ss(.6f,1.4f,h); d=max(d,e*ss(430,640,r)*1.0f); }
+  if(r>430){ float x,y; V3 n=norm(v3(p.x,p.y+RE,p.z)); ll(C,n,x,y); float g=bl(C,x,y,4,1,C.cl,fp); float tp=2.2f+9.f*g; float e=mix(ss(.03f,.95f,g),g*g*1.15f+.10f*g,ss(.7f,3.f,fp))*ss(tp,tp*.72f,h)*ss(.6f,1.4f,h); d=max(d,e*ss(430,640,r)*1.0f); }
   if(d<=.01f) return 0;
   // billows
   float e=0; V3 w=v3(p.x,h*1.25f,p.z); { uniform float a=tm*.030f; uniform float ca=cos(a),sa=sin(a); if(r<400) w=v3(p.x*ca-p.z*sa,h*1.25f,p.x*sa+p.z*ca);}
-  if(lod<3) e=(tx(C,w*.052f,1)-.48f)*1.5f*ss(26.f,8.f,fp); if(lod<2){ e+=(tx(C,w*.171f+.3f,1)-.48f)*.95f; } if(lod<1){ e+=(tx(C,w*.61f+.7f,1)-.48f)*.50f; e+=(tx(C,w*1.9f+.1f,1)-.48f)*.26f;}
-  float x=d-.42f*mix(ss(30.f,10.f,fp),ss(3.5f,.6f,fp),ss(450,700,r))+e*mix(.80f,.42f,ss(.12f,.9f,fp)); return sat(x*mix(4.2f,2.4f,ss(.05f,1.5f,fp)))*(.55f+.45f*sat(d));}
+  if(lod<3) e=(tx(C,w*.052f,1)-.48f)*1.5f*ss(1.5f,.45f,fp); if(lod<2&&fp<.34f){ e+=(tx(C,w*.171f+.3f,1)-.48f)*.95f*ss(.34f,.12f,fp); } if(lod<1&&fp<.10f){ e+=(tx(C,w*.61f+.7f,1)-.48f)*.50f*ss(.10f,.036f,fp); if(fp<.034f) e+=(tx(C,w*1.9f+.1f,1)-.48f)*.26f*ss(.034f,.012f,fp);}
+  float x=d-.42f*mix(ss(30.f,10.f,fp),ss(1.1f,.25f,fp),ss(450,700,r))+e*mix(.80f,.42f,ss(.12f,.9f,fp)); return sat(x*mix(4.2f,2.4f,ss(.05f,1.5f,fp)))*(.55f+.45f*sat(d));}
 static inline float hg(float c,uniform float g){return (1-g*g)/(4*PI*pow(max(1+g*g-2*g*c,1e-4f),1.5f));}
 static const uniform V3 BR={5.8e-3f,13.5e-3f,33.1e-3f};
 static float airmass(float h,float mu){ float m=mu+sqrt(max(h,0.f)*2/RE)*.92f; float th=acos(clamp(m,-1.f,1.f))*57.2958f; if(th>=93.f) return 200; return min(1.f/(max(m,0.f)+.15f*pow(93.885f-th,-1.253f)),40.f);}

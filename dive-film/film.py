@@ -59,9 +59,15 @@ def grade(f,x):
     l=y.mean(-1,keepdims=True); y=l+(y-l)*1.02
     g=np.random.default_rng(f).standard_normal((H,W)).astype(np.float32); g=cv2.GaussianBlur(g,(0,0),.65)*1.9; y=y+(g*(.0085+.012*np.sqrt(np.clip(l[...,0],0,1))*(1-l[...,0])))[...,None]
     y*=float(ss(-1,16,f))*float(1-ss(1172,1190,f)); return y
+def wload(f):        # re-rendered frames win; a missing frame must stop the encode
+    for d in os.environ.get('FILM_PATCH','').split(':')+[OUT]:
+        p=f'{d}/w{f:04d}.npy'
+        if d and os.path.exists(p): return np.load(p).astype(np.float32)
+    raise FileNotFoundError(f'world frame {f}')
 def final(f):
-    fix=os.environ.get('FILM_PATCH',''); wp=f'{fix}/w{f:04d}.npy' if fix and os.path.exists(f'{fix}/w{f:04d}.npy') else f'{OUT}/w{f:04d}.npy'      # re-rendered frames win
-    b=np.load(wp).astype(np.float32) if 60<=f<1092 else np.zeros((H,W,3),np.float32)      # a missing frame must stop the encode
+    b=wload(f) if 60<=f<1092 else np.zeros((H,W,3),np.float32)
+    if 480<=f<626:   # the fast fall: close the gaps between motion-blur samples
+        import motionfill; b=motionfill.fill(b,wload(f+1),subs(f),.5-.34*float(ss(560,590,f)))
     if eye_range(f):
         from prev import rd; e=rd(f'{OUT}/e{f:04d}.exr'); b=e[...,:3]+b*(1-e[...,3:4])
     return grade(f,b)
