@@ -60,7 +60,7 @@ def grade(f,x):
     g=np.random.default_rng(f).standard_normal((H,W)).astype(np.float32); g=cv2.GaussianBlur(g,(0,0),.65)*1.9; y=y+(g*(.0085+.012*np.sqrt(np.clip(l[...,0],0,1))*(1-l[...,0])))[...,None]
     y*=float(ss(-1,16,f))*float(1-ss(1172,1190,f)); return y
 def final(f):
-    b=np.load(f'{OUT}/w{f:04d}.npy').astype(np.float32) if os.path.exists(f'{OUT}/w{f:04d}.npy') else np.zeros((H,W,3),np.float32)
+    b=np.load(f'{OUT}/w{f:04d}.npy').astype(np.float32) if 60<=f<1092 else np.zeros((H,W,3),np.float32)      # a missing frame must stop the encode
     if eye_range(f):
         from prev import rd; e=rd(f'{OUT}/e{f:04d}.exr'); b=e[...,:3]+b*(1-e[...,3:4])
     return grade(f,b)
