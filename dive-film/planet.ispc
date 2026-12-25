@@ -1,20 +1,20 @@
 // bakes the global cloud map: noise advected backwards through a curl flow so it curls into real weather systems
 #include "common.isph"
 static V3 vel(V3 p,int s){ // tangent flow from a stream function on the sphere
-  uniform float e=.01f; float c=pnoise(p*3.1f,s)+.5f*pnoise(p*7.3f,s+1)+.22f*pnoise(p*15.f,s+2);
-  float gx=pnoise(v3(p.x+e,p.y,p.z)*3.1f,s)+.5f*pnoise(v3(p.x+e,p.y,p.z)*7.3f,s+1)+.22f*pnoise(v3(p.x+e,p.y,p.z)*15.f,s+2)-c;
-  float gy=pnoise(v3(p.x,p.y+e,p.z)*3.1f,s)+.5f*pnoise(v3(p.x,p.y+e,p.z)*7.3f,s+1)+.22f*pnoise(v3(p.x,p.y+e,p.z)*15.f,s+2)-c;
-  float gz=pnoise(v3(p.x,p.y,p.z+e)*3.1f,s)+.5f*pnoise(v3(p.x,p.y,p.z+e)*7.3f,s+1)+.22f*pnoise(v3(p.x,p.y,p.z+e)*15.f,s+2)-c;
+  uniform float e=.01f; float c=pnoise(p*3.1f,s)+.5f*pnoise(p*7.3f,s+1);
+  float gx=pnoise(v3(p.x+e,p.y,p.z)*3.1f,s)+.5f*pnoise(v3(p.x+e,p.y,p.z)*7.3f,s+1)-c;
+  float gy=pnoise(v3(p.x,p.y+e,p.z)*3.1f,s)+.5f*pnoise(v3(p.x,p.y+e,p.z)*7.3f,s+1)-c;
+  float gz=pnoise(v3(p.x,p.y,p.z+e)*3.1f,s)+.5f*pnoise(v3(p.x,p.y,p.z+e)*7.3f,s+1)-c;
   return cross(v3(gx,gy,gz)*(1/e),p);}
 export void clouds(uniform uint8 O[],uniform int W,uniform int H,uniform int y0,uniform int y1){
   foreach(y=y0...y1,x=0...W){ float la=PI*(.5f-(y+.5f)/H),lo=2*PI*((x+.5f)/W-.5f); V3 p=v3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo)); V3 q=p;
-    for(uniform int i=0;i<12;i++){ V3 v=vel(q,200); v=v+cross(v3(0,1,0),q)*(-.35f*cos(3*asin(clamp(q.y,-1.f,1.f)))); q=norm(q-v*.0075f);}
-    float al=abs(la)*57.3f; float n=.5f+.62f*(.8f*fbmp(q*5.f,4,300)+.42f*fbmp(p*26.f+q*14.f,5,305));
+    for(uniform int i=0;i<9;i++){ V3 v=vel(q,200); v=v+cross(v3(0,1,0),q)*(-.35f*cos(3*asin(clamp(q.y,-1.f,1.f)))); q=norm(q-v*.0075f);}
+    float al=abs(la)*57.3f; float n=.5f+.62f*(.62f*fbmp(q*5.f,4,300)+.50f*fbmp(q*11.f+p*9.f,5,305)+.60f*fbmp(p*55.f+q*20.f,7,309));
     float sys=fbmp(q*2.2f,4,320);                                                 // large systems
     float lat=.30f*exp(-sq((la*57.3f-7)/6.f))+.34f*exp(-sq((al-54)/15.f))-.22f*exp(-sq((al-24)/9.f))+.10f*ss(60,80,al);
-    float c=n+.62f*sys+lat-.50f; float str=fbmp(v3(q.x*30+sys*4,q.y*30,q.z*30),5,340); c+=.08f*str;
+    float c=n+.62f*sys+lat-.40f; float str=fbmp(v3(q.x*30+sys*4,q.y*30,q.z*30),5,340); c+=.08f*str;
     float cu=ss(.18f,.75f,.75f*pnoise(p*85.f,350)+.6f*pnoise(p*190.f,351)+.9f*fbmp(p*7.f,4,352)); // trade-wind cumulus
-    c=ss(.0f,.50f,c); c=max(c,cu*.42f*exp(-sq((al-14)/16.f)));
+    c=ss(-.02f,.95f,c); c=max(c,cu*.42f*exp(-sq((al-14)/16.f)));
     O[(int64)y*W+x]=(unsigned int8)(clamp(c,0.f,1.f)*255);} }
 export void ground(uniform uint8 O[],uniform const uint8 LAND[],uniform const uint8 DIST[],uniform const float DES[],uniform int W,uniform int H,uniform int y0,uniform int y1){
   foreach(y=y0...y1,x=0...W){ int64 i=(int64)y*W+x; float la=PI*(.5f-(y+.5f)/H),lo=2*PI*((x+.5f)/W-.5f); V3 p=v3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo)); float lat=la*57.3f; float al=abs(lat);

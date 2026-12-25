@@ -18,7 +18,7 @@ def pupil_px(f):      # nothing outside the pupil can be seen while the iris is 
     if not(EYE_A[0]<=f<=EYE_A[1] or EYE_B[0]<=f<EYE_B[1]): return 1e5
     s=eye_state(f); return s['pr']/(np.tan(np.radians(20))*(s['z']-PLANE))*W/2*1.06+W*.02
 def subs(f):
-    if f<402: return 4
+    if f<414: return 4
     if f<570: return 8
     if f<664: return 8
     if f<770: return 4
@@ -27,12 +27,12 @@ def subs(f):
     return 4 if f<935 else 6
 def world(f):
     b=np.zeros((H,W,3),np.float32); import march
-    if 60<=f<404:
+    if 60<=f<414:
         k=march.black_hole(f,W,H,subs(f),pupil_px(f)); pulse=1+.16*np.exp(-((f-160)%BEAT)/7.)*(f>=160)
         b=k[...,:3]*bh_gain(f)*pulse; cap=k[...,3:4]
         if f>=366:
             g=float(ss(366,392,f)); m=(cap[...,0]>.004); s=march.storm(f,W,H,8,m)[...,:3] if m.any() else 0; b=b+s*cap*g
-    elif 404<=f<1100:
+    elif 414<=f<1100:
         m=None
         if f>=1040: yy,xx=np.mgrid[:H,:W]; m=(np.hypot(xx-W/2,yy-H/2)<pupil_px(f))
         b=march.storm(f if f<1046 else 1046+(f-1046)*.15,W,H,subs(f),m)[...,:3]
@@ -60,7 +60,8 @@ def grade(f,x):
     g=np.random.default_rng(f).standard_normal((H,W)).astype(np.float32); g=cv2.GaussianBlur(g,(0,0),.65)*1.9; y=y+(g*(.0085+.012*np.sqrt(np.clip(l[...,0],0,1))*(1-l[...,0])))[...,None]
     y*=float(ss(-1,16,f))*float(1-ss(1172,1190,f)); return y
 def final(f):
-    b=np.load(f'{OUT}/w{f:04d}.npy').astype(np.float32) if 60<=f<1092 else np.zeros((H,W,3),np.float32)      # a missing frame must stop the encode
+    fix=os.environ.get('FILM_PATCH',''); wp=f'{fix}/w{f:04d}.npy' if fix and os.path.exists(f'{fix}/w{f:04d}.npy') else f'{OUT}/w{f:04d}.npy'      # re-rendered frames win
+    b=np.load(wp).astype(np.float32) if 60<=f<1092 else np.zeros((H,W,3),np.float32)      # a missing frame must stop the encode
     if eye_range(f):
         from prev import rd; e=rd(f'{OUT}/e{f:04d}.exr'); b=e[...,:3]+b*(1-e[...,3:4])
     return grade(f,b)

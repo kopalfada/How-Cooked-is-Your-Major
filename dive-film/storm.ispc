@@ -46,12 +46,12 @@ static float dens(const uniform Ctx &C,V3 p,float h,int lod,float fp,float &skip
     if(h<2.1f){ float a3=ph-tm*.045f+.9f*lr; float l=tx(C,v3(cos(a3)*r*.026f,sin(a3)*r*.026f,.37f+h*.03f),0)+.35f*(tx(C,v3(p.x,h,p.z)*.11f,1)-.48f)*2; float lc=ss(.22f,.60f,l)*ss(.55f,.85f,h)*ss(1.95f,1.3f,h)*.85f*ss(6.f,10.f,r); d=max(d,lc*ss(rw+1,rw-2,r)); }
     d*=ss(720,520,r);
   }
-  if(r>430){ float x,y; V3 n=norm(v3(p.x,p.y+RE,p.z)); ll(C,n,x,y); float g=bl(C,x,y,4,1,C.cl,fp); float tp=2.2f+9.f*g; float e=mix(ss(.04f,.75f,g),g*g*1.15f+.10f*g,ss(5.f,20.f,fp))*ss(tp,tp*.72f,h)*ss(.6f,1.4f,h); d=max(d,e*ss(430,640,r)*1.0f); }
+  if(r>430){ float x,y; V3 n=norm(v3(p.x,p.y+RE,p.z)); ll(C,n,x,y); float g=bl(C,x,y,4,1,C.cl,fp); float tp=2.2f+9.f*g; float e=mix(ss(.03f,.95f,g),g*g*1.15f+.10f*g,ss(5.f,20.f,fp))*ss(tp,tp*.72f,h)*ss(.6f,1.4f,h); d=max(d,e*ss(430,640,r)*1.0f); }
   if(d<=.01f) return 0;
   // billows
   float e=0; V3 w=v3(p.x,h*1.25f,p.z); { uniform float a=tm*.030f; uniform float ca=cos(a),sa=sin(a); if(r<400) w=v3(p.x*ca-p.z*sa,h*1.25f,p.x*sa+p.z*ca);}
   if(lod<3) e=(tx(C,w*.052f,1)-.48f)*1.5f*ss(26.f,8.f,fp); if(lod<2){ e+=(tx(C,w*.171f+.3f,1)-.48f)*.95f; } if(lod<1){ e+=(tx(C,w*.61f+.7f,1)-.48f)*.50f; e+=(tx(C,w*1.9f+.1f,1)-.48f)*.26f;}
-  float x=d-.42f*ss(30.f,10.f,fp)+e*mix(.80f,.42f,ss(.12f,.9f,fp)); return sat(x*mix(4.2f,2.4f,ss(.05f,1.5f,fp)))*(.55f+.45f*sat(d));}
+  float x=d-.42f*mix(ss(30.f,10.f,fp),ss(3.5f,.6f,fp),ss(450,700,r))+e*mix(.80f,.42f,ss(.12f,.9f,fp)); return sat(x*mix(4.2f,2.4f,ss(.05f,1.5f,fp)))*(.55f+.45f*sat(d));}
 static inline float hg(float c,uniform float g){return (1-g*g)/(4*PI*pow(max(1+g*g-2*g*c,1e-4f),1.5f));}
 static const uniform V3 BR={5.8e-3f,13.5e-3f,33.1e-3f};
 static float airmass(float h,float mu){ float m=mu+sqrt(max(h,0.f)*2/RE)*.92f; float th=acos(clamp(m,-1.f,1.f))*57.2958f; if(th>=93.f) return 200; return min(1.f/(max(m,0.f)+.15f*pow(93.885f-th,-1.253f)),40.f);}
@@ -90,7 +90,7 @@ static void storm(const uniform Ctx &C,V3 o,V3 d,float ta,float tb,V3 S,uniform 
     if(t>=tb||T<.012f) break;
     V3 p=o+d*t; float h=alt(p); float sk; float px=t*pw; int lod=px>26.f?3:(px>1.6f?2:(px>.30f?1:0)); float rho=dens(C,p,h,lod,px,sk);
     if(rho>.004f){
-      float k=rho*mix(1.f,mix(1.f,.16f,ss(70,330,sqrt(p.x*p.x+p.z*p.z))*ss(680,480,sqrt(p.x*p.x+p.z*p.z))),ss(90.f,300.f,t))*mix(13.f,mix(4.f,.95f,ss(6.f,24.f,px)*ss(420,640,sqrt(p.x*p.x+p.z*p.z))),ss(40.f,160.f,t));
+      float k=rho*mix(1.f,mix(1.f,.16f,ss(70,330,sqrt(p.x*p.x+p.z*p.z))*ss(680,480,sqrt(p.x*p.x+p.z*p.z))),ss(90.f,300.f,t))*mix(13.f,mix(4.f,.62f,ss(1.2f,8.f,px)*ss(420,640,sqrt(p.x*p.x+p.z*p.z))),ss(40.f,160.f,t));
       // sunlight reaching this point
       float od=0,sl=.16f+.0f*t,dst=0; sl=max(sl,min(dt*.35f,.5f));
       for(uniform int j=0;j<6;j++){ dst+=sl*.5f; V3 q=p+S*dst; float z; float hq=alt(q); if(hq>16.6f)break; od+=dens(C,q,hq,j<2?max(lod,1):max(lod,2),px,z)*sl; dst+=sl*.5f; sl*=1.95f; }
