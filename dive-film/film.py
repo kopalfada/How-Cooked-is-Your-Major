@@ -94,8 +94,8 @@ if __name__=='__main__':
     elif m=='encode':   # film.py encode a b step out.mp4 audio
         from concurrent.futures import ThreadPoolExecutor
         out,aud=sys.argv[5],sys.argv[6]; p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb48le','-s',f'{W}x{H}','-r','24','-i','-']+(['-i',aud] if aud!='-' else [])+['-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','medium','-crf','15','-profile:v','high','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:a','aac','-b:a','320k','-movflags','+faststart',out],stdin=subprocess.PIPE)
+        L=list(fr); final(L[0])      # build the shared grading tables before the threads start
         with ThreadPoolExecutor(3) as ex:
-            L=list(fr)
             for i in range(0,len(L),12):
                 for y in ex.map(final,L[i:i+12]): p.stdin.write((np.clip(y,0,1)*65535+.5).astype('<u2').tobytes())
         p.stdin.close(); p.wait()
